@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b1120">
+<meta name="description" content="18번 운행 중간시간 알림이">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<link rel="manifest" href="./manifest.json">
+
+<title>18번 운행 중간시간 알림이</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#0b1120;
+ color:#f8fafc;
+ font-family:Arial,"Malgun Gothic",sans-serif;
+}
+
+.app{
+ max-width:460px;
+ margin:auto;
+ padding:14px 13px 45px;
+ display:flex;
+ flex-direction:column;
+ gap:13px;
+}
+
+.card{
+ background:#111827;
+ border:1px solid #293548;
+ border-radius:17px;
+ padding:16px;
+}
+
+.header{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+}
+
+h1{font-size:19px;margin:0}
+h2{font-size:15px;margin:0 0 13px}
+.small{font-size:12px;color:#94a3b8}
+
+button,select,input{font:inherit}
+
+button{cursor:pointer}
+
+.btn{
+ min-height:49px;
+ border:1px solid #334155;
+ border-radius:12px;
+ background:#1e293b;
+ color:white;
+ font-weight:bold;
+ padding:10px;
+}
+
+.btn:active{transform:scale(.97)}
+
+.primary{
+ background:#059669;
+ border:0;
+ color:white;
+ font-size:16px;
+ font-weight:900;
+ width:100%;
+}
+
+.blue{color:#38bdf8}
+.green{color:#34d399}
+.amber{color:#fbbf24}
+.red{color:#fb7185}
+
+.clock{
+ text-align:center;
+ font-size:48px;
+ font-weight:900;
+ letter-spacing:-2px;
+ padding:15px 0;
+ font-variant-numeric:tabular-nums;
+}
+
+.grid2{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:9px;
+}
+
+.row{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+}
+
+select,input{
+ background:#1e293b;
+ color:white;
+ border:1px solid #475569;
+ border-radius:9px;
+ padding:10px;
+ min-height:43px;
+}
+
+select{width:100%}
+
+#alert{
+ display:none;
+ text-align:center;
+ border:2px solid #fbbf24;
+ background:#78350f;
+ animation:pulse 1.5s infinite;
+}
+
+@keyframes pulse{
+ 50%{box-shadow:0 0 15px #f59e0b}
+}
+
+.alertTitle{
+ font-size:20px;
+ font-weight:900;
+ color:#fde68a;
+}
+
+#nextTime{
+ font-size:27px;
+ font-weight:900;
+}
+
+.tabs{
+ display:flex;
+ gap:6px;
+ margin-bottom:12px;
+}
+
+.tab{
+ flex:1;
+ min-height:42px;
+}
+
+.tab.active{
+ background:#0284c7;
+ border-color:#38bdf8;
+}
+
+table{
+ width:100%;
+ border-collapse:collapse;
+ text-align:center;
+}
+
+th{
+ background:#1e3a5f;
+ color:#7dd3fc;
+ padding:12px 3px;
+ font-size:14px;
+}
+
+td{
+ border-bottom:1px solid #334155;
+ padding:12px 3px;
+}
+
+td strong{font-size:17px}
+
+.targets{
+ font-size:10px;
+ color:#94a3b8;
+ margin-top:5px;
+ line-height:1.6;
+}
+
+.targets span{display:block}
+
+.status{
+ border-radius:20px;
+ background:#1e293b;
+ padding:5px 10px;
+ font-size:11px;
+}
+
+.modal{
+ position:fixed;
+ inset:0;
+ background:#000c;
+ display:none;
+ align-items:center;
+ justify-content:center;
+ padding:12px;
+ z-index:10;
+}
+
+.modalBox{
+ width:100%;
+ max-width:430px;
+ max-height:90vh;
+ overflow:auto;
+ background:#111827;
+ border:1px solid #475569;
+ border-radius:17px;
+ padding:17px;
+}
+
+.editRow{
+ display:grid;
+ grid-template-columns:30px 1fr 1fr 38px;
+ gap:5px;
+ align-items:center;
+ margin-bottom:9px;
+}
+
+.editRow input{
+ width:100%;
+ min-width:0;
+}
+
+.toast{
+ position:fixed;
+ bottom:25px;
+ left:50%;
+ transform:translateX(-50%);
+ background:#334155;
+ padding:12px 18px;
+ border-radius:30px;
+ font-size:12px;
+ display:none;
+ z-index:20;
+ white-space:nowrap;
+}
+
+footer{
+ font-size:11px;
+ color:#94a3b8;
+ line-height:1.8;
+}
+</style>
+</head>
+
+<body>
+
+<main class="app">
+
+<header class="header">
+ <div>
+  <div class="row">
+   <span class="blue" style="font-weight:900">18번</span>
+   <h1>운행 중간시간 알림이</h1>
+  </div>
+  <div class="small" id="scheduleTitle">시간표 불러오는 중</div>
+ </div>
+
+ <button class="btn" id="editBtn">시간표 편집</button>
+</header>
+
+<section class="card">
+
+ <div class="row">
+  <span class="small" id="todayDate"></span>
+  <span class="status" id="status">● 대기 중</span>
+ </div>
+
+ <div class="clock" id="clock">00:00:00</div>
+
+ <div class="grid2">
+  <button class="btn blue" id="soundTest">🔊 소리 테스트</button>
+  <button class="btn" id="wakeBtn">화면 꺼짐 방지 OFF</button>
+ </div>
+
+ <div class="row" style="margin-top:12px">
+  <span class="small">알림 소리 선택</span>
+  <select id="soundStyle" style="width:65%">
+   <option value="beep">짧은 비프음</option>
+   <option value="chime">부드러운 차임</option>
+   <option value="double">이중 삐삐</option>
+   <option value="low">묵직한 저음</option>
+  </select>
+ </div>
+
+ <button class="btn primary" id="monitorBtn" style="margin-top:13px">
+  ▶ 시간표 모니터링 시작
+ </button>
+
+ <div class="small" style="margin-top:10px;text-align:center">
+  알림 권한을 허용하면 지원되는 환경에서 휴대폰 알림을 표시합니다.
+ </div>
+
+</section>
+
+<section class="card" id="alert" role="alert">
+
+ <div class="alertTitle" id="alertTitle">
+  🔔 중간시간 알림!
+ </div>
+
+ <p id="alertDesc"></p>
+
+ <button class="btn" id="dismiss">확인</button>
+
+</section>
+
+<section class="card">
+
+ <div class="row">
+  <span class="small">다음 예정 알림</span>
+  <span class="status" id="nextMode">시간표 기준</span>
+ </div>
+
+ <div class="row" style="margin-top:12px">
+  <div>
+   <div class="blue" id="nextLabel">모니터링을 시작하세요</div>
+   <div class="small" id="nextSub">다음 알림 대기 중</div>
+  </div>
+
+  <div id="nextTime">--:--:--</div>
+ </div>
+
+</section>
+
+<section class="card">
+
+ <h2>⏱ 수동 타이머 (즉시 출발)</h2>
+
+ <div class="grid2">
+
+  <button class="btn blue" id="manualJ">
+   장등 출발 지금 시작
+   <div class="small">+45 / +60 / +85분</div>
+  </button>
+
+  <button class="btn blue" id="manualH">
+   하남고 출발 지금 시작
+   <div class="small">+40 / +60 / +85분</div>
+  </button>
+
+ </div>
+
+ <div id="manualStatus" style="display:none;margin-top:13px">
+
+  <div class="row">
+   <div>
+    <strong class="amber" id="manualTitle"></strong>
+    <div class="small" id="manualTargets"></div>
+   </div>
+
+   <button class="btn red" id="stopManual">중지</button>
+  </div>
+
+  <div class="row" style="margin-top:12px">
+   <span class="small">경과 시간</span>
+   <strong id="elapsed">00:00</strong>
+  </div>
+
+ </div>
+
+</section>
+
+<section class="card">
+
+ <h2>📋 운행 시간표 및 중간시간 안내</h2>
+
+ <div class="tabs">
+  <button class="btn tab active" data-view="auto">오늘</button>
+  <button class="btn tab" data-view="weekday">평일</button>
+  <button class="btn tab" data-view="weekend">주말</button>
+ </div>
+
+ <div style="overflow-x:auto">
+
+  <table>
+   <thead>
+    <tr>
+     <th>회차</th>
+     <th>장등</th>
+     <th>하남고</th>
+    </tr>
+   </thead>
+
+   <tbody id="scheduleList"></tbody>
+
+  </table>
+
+ </div>
+
+</section>
+
+<footer class="card">
+
+ <strong>알림음 구분</strong><br>
+
+ 1차 중간시간: 2회<br>
+ 2차 중간시간: 3회<br>
+ 목표 종료시간: 4회<br><br>
+
+ ※ 화면이 꺼지거나 브라우저가 백그라운드에서 정지되면
+ 알림이 늦어질 수 있습니다.<br>
+
+ ※ 정확한 백그라운드 알림은 별도 푸시 서버가 필요합니다.<br>
+
+ ※ 운행 중에는 화면 조작을 하지 마시고 출발 전에 설정하세요.
+
+</footer>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="modal">
+
+ <div class="modalBox">
+
+  <div class="row">
+   <h2>시간표 수정 및 추가</h2>
+   <button class="btn" id="closeModal">닫기</button>
+  </div>
+
+  <select id="editType" style="margin-bottom:12px">
+   <option value="weekday">평일 시간표</option>
+   <option value="weekend">주말 시간표</option>
+  </select>
+
+  <input id="editTitle"
+   style="width:100%;margin-bottom:12px"
+   placeholder="시간표 이름">
+
+  <div class="small" style="margin-bottom:10px">
+   회차별 장등 및 하남고 출발시간 입력
+  </div>
+
+  <div id="editRows"></div>
+
+  <button class="btn blue" id="addRound" style="width:100%">
+   + 회차 추가
+  </button>
+
+  <div class="grid2" style="margin-top:15px">
+   <button class="btn red" id="resetDefault">기본값 복원</button>
+   <button class="btn" id="saveEdit">저장하기</button>
+  </div>
+
+ </div>
+
+</div>
+
+<script>
+(function(){
+
+"use strict";
+
+const KEY="bus18_complete_v2";
+const SOUND_KEY="bus18_sound_v2";
+
+const DEFAULTS={
+ weekday:{
+  title:"평일 18번 14편",
+  rounds:[
+   {j:"",h:"06:20"},
+   {j:"08:43",h:"10:23"},
+   {j:"12:26",h:"14:18"},
+   {j:"17:08",h:"18:53"},
+   {j:"통근차",h:"통근차"}
+  ]
+ },
+ weekend:{
+  title:"토요일·일요일 18번 14편",
+  rounds:[
+   {j:"",h:"06:25"},
+   {j:"08:47",h:"10:34"},
+   {j:"12:46",h:"14:44"},
+   {j:"17:40",h:"19:31"},
+   {j:"통근차",h:"통근차"}
+  ]
+ }
+};
+
+let data=loadData();
+let sound=localStorage.getItem(SOUND_KEY)||"beep";
+
+let monitoring=false;
+let fired=new Set();
+let manual=null;
+let audio=null;
+let wakeLock=null;
+let wakeWanted=false;
+let view="auto";
+let toastTimer=null;
+let previousDay="";
+
+const $=id=>document.getElementById(id);
+
+function loadData(){
+
+ try{
+  const saved=JSON.parse(localStorage.getItem(KEY));
+
+  if(saved && saved.weekday && saved.weekend){
+   return saved;
+  }
+
+ }catch(e){}
+
+ return JSON.parse(JSON.stringify(DEFAULTS));
+}
+
+function saveData(){
+
+ try{
+  localStorage.setItem(KEY,JSON.stringify(data));
+ }catch(e){
+  toast("저장 공간 오류");
+ }
+
+}
+
+function toast(msg){
+
+ $("toast").textContent=msg;
+ $("toast").style.display="block";
+
+ clearTimeout(toastTimer);
+
+ toastTimer=setTimeout(()=>{
+  $("toast").style.display="none";
+ },2500);
+
+}
+
+function pad(n){
+ return String(n).padStart(2,"0");
+}
+
+function dateKey(d){
+
+ return d.getFullYear()+"-"+
+ pad(d.getMonth()+1)+"-"+
+ pad(d.getDate());
+
+}
+
+function todayType(d=new Date()){
+
+ return d.getDay()===0||d.getDay()===6
+  ?"weekend":"weekday";
+
+}
+
+function getViewType(){
+
+ return view==="auto"?todayType():view;
+
+}
+
+function parseTime(t){
+
+ if(!/^([01]?\d|2[0-3]):[0-5]\d$/.test(t||"")){
+  return null;
+ }
+
+ const [h,m]=t.split(":").map(Number);
+
+ return h*60+m;
+
+}
+
+/* 시간표 이벤트 생성 */
+
+function makeEvents(){
+
+ const events=[];
+ const today=new Date();
+
+ for(let offset=-1;offset<=2;offset++){
+
+  const day=new Date(today);
+
+  day.setDate(day.getDate()+offset);
+
+  const type=todayType(day);
+  const schedule=data[type];
+
+  schedule.rounds.forEach((r,index)=>{
+
+   [
+
+    {loc:"장등",time:r.j,offsets:[45,60,85]},
+    {loc:"하남고",time:r.h,offsets:[40,60,85]}
+
+   ].forEach(place=>{
+
+    const minutes=parseTime(place.time);
+
+    if(minutes===null)return;
+
+    const departure=new Date(day);
+
+    departure.setHours(
+     Math.floor(minutes/60),
+     minutes%60,
+     0,0
+    );
+
+    place.offsets.forEach((add,stageIndex)=>{
+
+     const target=new Date(
+      departure.getTime()+add*60000
+     );
+
+     events.push({
+
+      key:dateKey(day)+"_"+index+"_"+place.loc+"_"+stageIndex,
+
+      target,
+      loc:place.loc,
+      round:index+1,
+      stage:stageIndex+1,
+      minutes:add
+
+     });
+
+    });
+
+   });
+
+  });
+
+ }
+
+ return events;
+
+}
+
+/* 카운트다운 */
+
+function formatCountdown(ms){
+
+ if(ms<0)ms=0;
+
+ const sec=Math.floor(ms/1000);
+
+ const days=Math.floor(sec/86400);
+ const h=Math.floor(sec%86400/3600);
+ const m=Math.floor(sec%3600/60);
+ const s=sec%60;
+
+ return (days?days+"일 ":"")+
+  pad(h)+":"+pad(m)+":"+pad(s);
+
+}
+
+/* 시계 */
+
+function updateClock(){
+
+ const now=new Date();
+
+ $("clock").textContent=
+  pad(now.getHours())+":"+
+  pad(now.getMinutes())+":"+
+  pad(now.getSeconds());
+
+ $("todayDate").textContent=
+  now.toLocaleDateString("ko-KR",{
+   year:"numeric",
+   month:"long",
+   day:"numeric",
+   weekday:"long"
+  });
+
+ const dk=dateKey(now);
+
+ if(previousDay!==dk){
+
+  previousDay=dk;
+
+  renderSchedule();
+  updateTitle();
+
+ }
+
+}
+
+/* 시간표 */
+
+function renderCell(time,loc){
+
+ const minutes=parseTime(time);
+
+ if(minutes===null){
+
+  return time==="통근차"
+   ?"<strong>통근차</strong>":"—";
+
+ }
+
+ const offsets=
+  loc==="장등"?[45,60,85]:[40,60,85];
+
+ const targets=offsets.map((v,i)=>{
+
+  const total=minutes+v;
+
+  const hh=Math.floor(total/60)%24;
+  const mm=total%60;
+
+  const day=Math.floor(total/1440);
+
+  return `<span>${i+1}차 +${v}분 : ${pad(hh)}:${pad(mm)}${day?" (+1일)":""}</span>`;
+
+ }).join("");
+
+ return `<strong>${time}</strong><div class="targets">${targets}</div>`;
+
+}
+
+function renderSchedule(){
+
+ const type=getViewType();
+ const s=data[type];
+
+ $("scheduleList").innerHTML=s.rounds.map((r,i)=>`
+
+  <tr>
+   <td><strong>${i+1}</strong></td>
+   <td>${renderCell(r.j,"장등")}</td>
+   <td>${renderCell(r.h,"하남고")}</td>
+  </tr>
+
+ `).join("");
+
+ document.querySelectorAll("[data-view]").forEach(b=>{
+
+  b.classList.toggle(
+   "active",
+   b.dataset.view===view
+  );
+
+ });
+
+}
+
+function updateTitle(){
+
+ const type=todayType();
+
+ $("scheduleTitle").textContent=
+  data[type].title+" · "+
+  (type==="weekday"?"평일":"주말");
+
+}
+
+/* 소리 */
+
+function ensureAudio(){
+
+ try{
+
+  if(!audio){
+
+   const AC=
+    window.AudioContext||
+    window.webkitAudioContext;
+
+   if(!AC)return null;
+
+   audio=new AC();
+
+  }
+
+  if(audio.state==="suspended"){
+   audio.resume();
+  }
+
+  return audio;
+
+ }catch(e){
+
+  return null;
+
+ }
+
+}
+
+function playAlertTone(stage){
+
+ const ctx=ensureAudio();
+
+ if(!ctx)return;
+
+ const count=stage===3?4:stage===2?3:2;
+
+ const base=
+  sound==="low"
+   ?[262,330,392][stage-1]
+   :sound==="chime"
+    ?[880,988,1175][stage-1]
+    :[784,880,1047][stage-1];
+
+ for(let i=0;i<count;i++){
+
+  const start=
+   ctx.currentTime+
+   i*(sound==="double"?.28:.25);
+
+  const repeats=
+   sound==="double"?[0,.09]:[0];
+
+  repeats.forEach((off,idx)=>{
+
+   const osc=ctx.createOscillator();
+   const gain=ctx.createGain();
+
+   osc.type=
+    sound==="chime"?"triangle":
+    sound==="double"?"square":"sine";
+
+   osc.frequency.setValueAtTime(
+    base*(idx?1.12:1),
+    start+off
+   );
+
+   gain.gain.setValueAtTime(
+    .0001,start+off
+   );
+
+   gain.gain.exponentialRampToValueAtTime(
+    sound==="low"?.4:.3,
+    start+off+.02
+   );
+
+   gain.gain.exponentialRampToValueAtTime(
+    .0001,
+    start+off+.18
+   );
+
+   osc.connect(gain);
+   gain.connect(ctx.destination);
+
+   osc.start(start+off);
+   osc.stop(start+off+.2);
+
+  });
+
+ }
+
+}
+
+/* 알림 권한 */
+
+async function requestNotificationPermission(){
+
+ if(!("Notification" in window)){
+  toast("이 브라우저는 알림 기능을 지원하지 않습니다.");
+  return false;
+ }
+
+ if(Notification.permission==="granted"){
+  return true;
+ }
+
+ if(Notification.permission==="denied"){
+  toast("브라우저 설정에서 알림 권한을 허용하세요.");
+  return false;
+ }
+
+ try{
+
+  const result=await Notification.requestPermission();
+
+  if(result==="granted"){
+   toast("알림 권한이 허용되었습니다.");
+   return true;
+  }
+
+ }catch(e){}
+
+ toast("알림 권한을 허용해 주세요.");
+
+ return false;
+
+}
+
+/* 시스템 알림 */
+
+async function showSystemNotification(title,desc){
+
+ if(!("Notification" in window))return;
+
+ if(Notification.permission!=="granted")return;
+
+ try{
+
+  if("serviceWorker" in navigator){
+
+   const reg=await navigator.serviceWorker.ready;
+
+   if(reg && reg.showNotification){
+
+    await reg.showNotification(title,{
+     body:desc,
+     icon:"./icon.svg",
+     tag:"bus18-"+Date.now(),
+     renotify:true,
+     requireInteraction:true,
+     vibrate:[300,150,300]
+    });
+
+    return;
+
+   }
+
+  }
+
+  // 브라우저에서 직접 지원하는 경우에만 사용
+  try{
+   new Notification(title,{body:desc});
+  }catch(e){}
+
+ }catch(e){}
+
+}
+
+/* 알림 실행 */
+
+function fireAlert(title,desc,stage){
+
+ playAlertTone(stage);
+
+ if(navigator.vibrate){
+  navigator.vibrate([300,150,300]);
+ }
+
+ $("alertTitle").textContent="🔔 "+title;
+ $("alertDesc").textContent=desc;
+ $("alert").style.display="block";
+
+ showSystemNotification(title,desc);
+
+}
+
+/* 화면 꺼짐 방지 */
+
+async function requestWake(){
+
+ if(!("wakeLock" in navigator)){
+  toast("이 브라우저는 화면 꺼짐 방지를 지원하지 않습니다.");
+  return false;
+ }
+
+ try{
+
+  if(wakeLock)return true;
+
+  wakeLock=await navigator.wakeLock.request("screen");
+
+  wakeLock.addEventListener("release",()=>{
+
+   wakeLock=null;
+   updateWakeLabel();
+
+  });
+
+  updateWakeLabel();
+
+  return true;
+
+ }catch(e){
+
+  toast("화면 꺼짐 방지 요청에 실패했습니다.");
+
+  return false;
+
+ }
+
+}
+
+async function releaseWake(){
+
+ if(wakeLock){
+
+  try{
+   await wakeLock.release();
+  }catch(e){}
+
+  wakeLock=null;
+
+ }
+
+ updateWakeLabel();
+
+}
+
+function updateWakeLabel(){
+
+ $("wakeBtn").textContent=
+  wakeLock
+   ?"화면 꺼짐 방지 ON"
+   :"화면 꺼짐 방지 OFF";
+
+}
+
+$("wakeBtn").onclick=async()=>{
+
+ if(wakeWanted){
+
+  wakeWanted=false;
+
+  await releaseWake();
+
+ }else{
+
+  wakeWanted=true;
+
+  await requestWake();
+
+ }
+
+ updateWakeLabel();
+
+};
+
+document.addEventListener("visibilitychange",()=>{
+
+ if(document.visibilityState==="visible"&&wakeWanted){
+  requestWake();
+ }
+
+});
+
+/* 시간표 모니터링 */
+
+async function startMonitoring(){
+
+ ensureAudio();
+
+ await requestNotificationPermission();
+
+ monitoring=true;
+ fired.clear();
+
+ const now=new Date();
+
+ makeEvents().forEach(e=>{
+
+  if(e.target<=now){
+   fired.add(e.key);
+  }
+
+ });
+
+ $("monitorBtn").textContent="■ 시간표 모니터링 중지";
+ $("monitorBtn").style.background="#be123c";
+
+ $("status").textContent="● 모니터링 중";
+ $("status").style.color="#34d399";
+
+ toast("시간표 모니터링을 시작했습니다.");
+
+}
+
+function stopMonitoring(){
+
+ monitoring=false;
+
+ $("monitorBtn").textContent="▶ 시간표 모니터링 시작";
+ $("monitorBtn").style.background="#059669";
+
+ $("status").textContent="● 대기 중";
+ $("status").style.color="#94a3b8";
+
+ if(!manual&&wakeWanted){
+  wakeWanted=false;
+  releaseWake();
+ }
+
+ toast("모니터링을 중지했습니다.");
+
+}
+
+$("monitorBtn").onclick=()=>{
+
+ if(monitoring){
+  stopMonitoring();
+ }else{
+  startMonitoring();
+ }
+
+};
+
+/* 수동 타이머 */
+
+async function startManual(loc){
+
+ ensureAudio();
+
+ await requestNotificationPermission();
+
+ const now=Date.now();
+
+ const offsets=
+  loc==="장등"?[45,60,85]:[40,60,85];
+
+ manual={
+
+  loc,
+  start:now,
+
+  targets:offsets.map((v,i)=>({
+
+   time:now+v*60000,
+   stage:i+1,
+   minutes:v,
+   fired:false
+
+  }))
+
+ };
+
+ $("manualStatus").style.display="block";
+
+ $("manualTitle").textContent=
+  loc+" 출발 수동 타이머 진행 중";
+
+ $("manualTargets").textContent=
+  offsets.map(v=>"+"+v+"분").join(" / ");
+
+ toast(loc+" 출발 타이머 시작");
+
+}
+
+$("manualJ").onclick=()=>startManual("장등");
+
+$("manualH").onclick=()=>startManual("하남고");
+
+$("stopManual").onclick=()=>{
+
+ manual=null;
+
+ $("manualStatus").style.display="none";
+
+ if(!monitoring&&wakeWanted){
+
+  wakeWanted=false;
+  releaseWake();
+
+ }
+
+ toast("수동 타이머 중지");
+
+};
+
+/* 타이머 검사 */
+
+function tick(){
+
+ const now=Date.now();
+
+ if(monitoring){
+
+  makeEvents().forEach(e=>{
+
+   if(e.target.getTime()<=now&&!fired.has(e.key)){
+
+    fired.add(e.key);
+
+    if(now-e.target.getTime()<300000){
+
+     fireAlert(
+
+      e.stage===3
+       ?"운행 목표 종료 알림"
+       :e.stage===2
+        ?"2차 중간시간 알림"
+        :"1차 중간시간 알림",
+
+      e.loc+" "+e.round+"회 · 출발 후 "+e.minutes+"분 경과",
+
+      e.stage
+
+     );
+
+    }
+
+   }
+
+  });
+
+ }
+
+ if(manual){
+
+  const elapsed=
+   Math.floor((now-manual.start)/1000);
+
+  $("elapsed").textContent=
+   pad(Math.floor(elapsed/60))+":"+
+   pad(elapsed%60);
+
+  manual.targets.forEach(t=>{
+
+   if(!t.fired&&now>=t.time){
+
+    t.fired=true;
+
+    if(now-t.time<300000){
+
+     fireAlert(
+
+      t.stage===3
+       ?"운행 목표 종료 알림"
+       :t.stage===2
+        ?"2차 중간시간 알림"
+        :"1차 중간시간 알림",
+
+      manual.loc+" 수동 출발 후 "+t.minutes+"분 경과",
+
+      t.stage
+
+     );
+
+    }
+
+   }
+
+  });
+
+ }
+
+ updateNextAlert(now);
+
+}
+
+/* 다음 알림 */
+
+function updateNextAlert(now){
+
+ let candidates=[];
+
+ if(monitoring){
+
+  makeEvents().forEach(e=>{
+
+   if(!fired.has(e.key)&&e.target.getTime()>now){
+
+    candidates.push({
+
+     time:e.target.getTime(),
+     label:e.loc+" "+e.round+"회",
+     sub:e.stage+"차 알림 · 출발 후 "+e.minutes+"분"
+
+    });
+
+   }
+
+  });
+
+ }
+
+ if(manual){
+
+  manual.targets.forEach(t=>{
+
+   if(!t.fired&&t.time>now){
+
+    candidates.push({
+
+     time:t.time,
+     label:manual.loc+" 수동 타이머",
+     sub:t.stage+"차 알림 · +"+t.minutes+"분"
+
+    });
+
+   }
+
+  });
+
+ }
+
+ candidates.sort((a,b)=>a.time-b.time);
+
+ if(candidates.length){
+
+  const n=candidates[0];
+
+  $("nextLabel").textContent=n.label;
+  $("nextSub").textContent=n.sub;
+
+  $("nextTime").textContent=
+   formatCountdown(n.time-now);
+
+  $("nextMode").textContent=
+   manual&&monitoring?"통합 알림":
+   manual?"수동 타이머":"시간표 기준";
+
+ }else{
+
+  $("nextLabel").textContent=
+   monitoring
+    ?"예정된 알림이 없습니다"
+    :"모니터링을 시작하세요";
+
+  $("nextSub").textContent="알림 대기";
+  $("nextTime").textContent="--:--:--";
+
+ }
+
+}
+
+/* 소리 설정 */
+
+$("soundTest").onclick=async()=>{
+
+ ensureAudio();
+
+ await requestNotificationPermission();
+
+ playAlertTone(1);
+
+ toast("테스트 알림음 재생");
+
+};
+
+$("soundStyle").value=sound;
+
+$("soundStyle").onchange=e=>{
+
+ sound=e.target.value;
+
+ localStorage.setItem(SOUND_KEY,sound);
+
+ ensureAudio();
+ playAlertTone(1);
+
+ toast("알림 소리 저장 완료");
+
+};
+
+$("dismiss").onclick=()=>{
+
+ $("alert").style.display="none";
+
+};
+
+/* 시간표 편집 */
+
+let editType="weekday";
+
+function openEditor(){
+
+ editType=todayType();
+
+ $("editType").value=editType;
+
+ loadEditor();
+
+ $("modal").style.display="flex";
+
+}
+
+function loadEditor(){
+
+ const s=data[editType];
+
+ $("editTitle").value=s.title;
+
+ $("editRows").innerHTML=s.rounds.map((r,i)=>`
+
+  <div class="editRow">
+
+   <strong>${i+1}</strong>
+
+   <input type="time"
+    class="jInput"
+    value="${parseTime(r.j)!==null?r.j:""}">
+
+   <input type="time"
+    class="hInput"
+    value="${parseTime(r.h)!==null?r.h:""}">
+
+   <button class="btn delRow" type="button">×</button>
+
+  </div>
+
+ `).join("");
+
+ document.querySelectorAll(".delRow").forEach(b=>{
+
+  b.onclick=()=>b.parentElement.remove();
+
+ });
+
+}
+
+$("editBtn").onclick=openEditor;
+
+$("editType").onchange=e=>{
+
+ editType=e.target.value;
+
+ loadEditor();
+
+};
+
+$("closeModal").onclick=()=>{
+
+ $("modal").style.display="none";
+
+};
+
+$("addRound").onclick=()=>{
+
+ const n=$("editRows").children.length+1;
+
+ const div=document.createElement("div");
+
+ div.className="editRow";
+
+ div.innerHTML=`
+
+  <strong>${n}</strong>
+
+  <input type="time" class="jInput">
+
+  <input type="time" class="hInput">
+
+  <button class="btn delRow" type="button">×</button>
+
+ `;
+
+ div.querySelector(".delRow").onclick=()=>{
+
+  div.remove();
+
+ };
+
+ $("editRows").appendChild(div);
+
+};
+
+$("saveEdit").onclick=()=>{
+
+ const rows=[...$("editRows").children].map((row,i)=>{
+
+  const j=row.querySelector(".jInput").value;
+  const h=row.querySelector(".hInput").value;
+
+  return{
+
+   j:!j&&!h&&i===4?"통근차":j,
+   h:!j&&!h&&i===4?"통근차":h
+
+  };
+
+ });
+
+ if(!rows.length){
+
+  toast("회차를 한 개 이상 입력하세요.");
+  return;
+
+ }
+
+ data[editType]={
+
+  title:$("editTitle").value.trim()||
+   (editType==="weekday"
+    ?"평일 18번 14편"
+    :"주말 18번 14편"),
+
+  rounds:rows
+
+ };
+
+ saveData();
+
+ fired.clear();
+
+ renderSchedule();
+ updateTitle();
+
+ $("modal").style.display="none";
+
+ toast("시간표가 저장되었습니다.");
+
+};
+
+$("resetDefault").onclick=()=>{
+
+ data[editType]=
+  JSON.parse(JSON.stringify(DEFAULTS[editType]));
+
+ loadEditor();
+
+ saveData();
+
+ fired.clear();
+
+ renderSchedule();
+
+ toast("기본 시간표로 복원했습니다.");
+
+};
+
+/* 오늘 / 평일 / 주말 */
+
+document.querySelectorAll("[data-view]").forEach(b=>{
+
+ b.onclick=()=>{
+
+  view=b.dataset.view;
+
+  renderSchedule();
+
+ };
+
+});
+
+/* 서비스워커 연동 */
+
+async function registerSW(){
+
+ if(!("serviceWorker" in navigator))return;
+
+ if(location.protocol!=="https:"&&location.hostname!=="localhost"){
+  return;
+ }
+
+ try{
+
+  await navigator.serviceWorker.register("./sw.js");
+
+ }catch(e){
+
+  console.log("서비스워커 등록 실패",e);
+
+ }
+
+}
+
+/* 초기화 */
+
+updateTitle();
+
+renderSchedule();
+
+updateClock();
+
+registerSW();
+
+setInterval(updateClock,1000);
+
+setInterval(tick,500);
+
+})();
+</script>
+
+</body>
+</html>
